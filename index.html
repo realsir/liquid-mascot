@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<title>Liquid Mascot</title>
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap" rel="stylesheet" />
+<style>
+  html, body {
+    margin: 0; padding: 0; overflow: hidden; height: 100%; width: 100%;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: url('fon.png') no-repeat center center fixed;
+    background-size: cover;
+  }
+  #centerText {
+    position: fixed;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'Pacifico', cursive;
+    font-size: 4vw;
+    color: #B19CD9; 
+    letter-spacing: 0.1em;
+    white-space: nowrap; 
+    user-select: none;
+    pointer-events: none;
+    z-index: 10;
+    padding: 0.6em 1em;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100vw;
+    text-align: center;
+    background: none;
+    border: none;
+    box-shadow: none;
+    text-shadow: none;
+  }
+  canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 5;
+  }
+</style>
+</head>
+<body>
+
+<div id="centerText">What is the best Liquid Mascot?</div>
+<canvas id="canvas"></canvas>
+
+<script>
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  let width, height;
+  const numImages = 48;
+  const imageElements = [];
+  const particles = [];
+
+  function onResize() {
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = width;
+    canvas.height = height;
+  }
+  window.addEventListener('resize', onResize);
+  onResize();
+
+  for(let i = 1; i <= numImages; i++) {
+    const img = new Image();
+    img.src = `${i}.png`;
+    imageElements.push(img);
+  }
+
+  class Particle {
+    constructor(img) {
+      this.img = img;
+      this.x = Math.random() * width;
+      this.y = Math.random() * height;
+      this.vx = (Math.random() - 0.5) * 0.2;
+      this.vy = (Math.random() - 0.5) * 0.2;
+      this.size = 140;
+      this.ax = 0;
+      this.ay = 0;
+    }
+    update() {
+      this.vx += this.ax * 0.1;
+      this.vy += this.ay * 0.1;
+
+      this.x += this.vx;
+      this.y += this.vy;
+
+      if(this.x < 0) { this.x = 0; this.vx *= -1; }
+      if(this.x > width) { this.x = width; this.vx *= -1; }
+      if(this.y < 0) { this.y = 0; this.vy *= -1; }
+      if(this.y > height) { this.y = height; this.vy *= -1; }
+
+      this.ax = 0;
+      this.ay = 0;
+    }
+    draw(ctx) {
+      ctx.drawImage(this.img, this.x - this.size/2, this.y - this.size/2, this.size, this.size);
+    }
+  }
+
+  function repelParticles() {
+    const minDist = 150;
+    for(let i = 0; i < particles.length; i++) {
+      for(let j = i + 1; j < particles.length; j++) {
+        const p1 = particles[i];
+        const p2 = particles[j];
+        let dx = p2.x - p1.x;
+        let dy = p2.y - p1.y;
+        let dist = Math.sqrt(dx*dx + dy*dy);
+        if(dist < minDist && dist > 0) {
+          let angle = Math.atan2(dy, dx);
+          let force = (minDist - dist) / minDist * 0.1;
+          let fx = force * Math.cos(angle);
+          let fy = force * Math.sin(angle);
+
+          p1.ax -= fx;
+          p1.ay -= fy;
+          p2.ax += fx;
+          p2.ay += fy;
+        }
+      }
+    }
+  }
+
+  function init() {
+    particles.length = 0;
+    imageElements.forEach(img => {
+      particles.push(new Particle(img));
+    });
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, width, height);
+    repelParticles();
+    particles.forEach(p => {
+      p.update();
+      p.draw(ctx);
+    });
+    requestAnimationFrame(animate);
+  }
+
+  let loadedCount = 0;
+  imageElements.forEach(img => {
+    img.onload = () => {
+      loadedCount++;
+      if(loadedCount === numImages) {
+        init();
+        animate();
+      }
+    }
+  });
+</script>
+
+</body>
+</html>
